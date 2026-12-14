@@ -1,0 +1,22 @@
+#cloud-config
+# arom-net (the network). Paste into "Show advanced options → Management → Paste cloud-init script" when you
+# create the VM (ORACLE-SETUP.md step 2). Optional: install-net.sh does all of this too; this just gets the VM
+# ready while it boots (packages, this VM's own firewall, a folder for the bundle, Indian time in logs).
+timezone: Asia/Kolkata
+package_update: true
+packages:
+  - python3-venv
+  - certbot
+  - iptables-persistent
+  - curl
+runcmd:
+  - |
+    for p in 443 80; do
+      if ! iptables -C INPUT -p tcp -m state --state NEW --dport "$p" -j ACCEPT 2>/dev/null; then
+        at="$(iptables -L INPUT --line-numbers -n | awk '$2=="REJECT"{print $1; exit}')"
+        if [ -n "$at" ]; then iptables -I INPUT "$at" -p tcp -m state --state NEW --dport "$p" -j ACCEPT
+        else iptables -A INPUT -p tcp -m state --state NEW --dport "$p" -j ACCEPT; fi
+      fi
+    done
+    netfilter-persistent save
+  - install -d -o ubuntu -g ubuntu /home/ubuntu/arom

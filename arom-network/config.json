@@ -1,0 +1,88 @@
+{
+  "coordinator": {
+    "host": "0.0.0.0",
+    "port": 8000
+  },
+  "data_dir": "data",
+  "demo_mode": true,
+  "clock": {
+    "speed": 360,
+    "start_time": "08:00"
+  },
+  "replicas": 3,
+  "leaf_size": 1024,
+  "max_file_mb": 100,
+  "audit": {
+    "interval_s": 5,
+    "batch": 3,
+    "leaves_per_audit": 4,
+    "deadline_s": 2.0
+  },
+  "liveness": {
+    "heartbeat_interval_s": 3,
+    "grace_s": 12,
+    "boundary_grace_sim_min": 15,
+    "lost_after_sim_h": 12
+  },
+  "repair": {
+    "interval_s": 3
+  },
+  "vetting": {
+    "audits_to_pass": 10,
+    "max_vetting_holders_per_file": 1
+  },
+  "reputation": {
+    "start": 0.5,
+    "alpha": 0.1,
+    "suspend_below": 0.2,
+    "suspend_after_bad_proofs": 2
+  },
+  "coverage": {
+    "warn_below": 0.95
+  },
+  "pricing": {
+    "tiers": [
+      {
+        "up_to_gb": 100,
+        "paise_per_gb_month": 30
+      },
+      {
+        "up_to_gb": 1000,
+        "paise_per_gb_month": 25
+      },
+      {
+        "up_to_gb": 10000,
+        "paise_per_gb_month": 20
+      },
+      {
+        "up_to_gb": null,
+        "paise_per_gb_month": 18
+      }
+    ],
+    "payout_paise_per_gb_month": 5,
+    "platform_overhead_paise_per_gb_month": 2,
+    "hold_pct_while_vetting": 50,
+    "demo_billing_scale": 1000
+  },
+  "compare": {
+    "google_one_monthly_paise": [
+      {
+        "gb": 100,
+        "paise": 13000
+      },
+      {
+        "gb": 2000,
+        "paise": 65000
+      }
+    ],
+    "b2_usd_per_tb_month": 6.95,
+    "inr_per_usd": 87
+  },
+  "ai": {
+    "enabled": true,
+    "llm_url": "",
+    "llm_model": "",
+    "llm_api_key_env": "BZ_LLM_API_KEY",
+    "min_observations_per_slot": 3
+  }
+}

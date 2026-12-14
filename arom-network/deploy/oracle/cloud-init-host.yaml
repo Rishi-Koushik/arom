@@ -1,0 +1,11 @@
+#cloud-config
+# arom-host-1, arom-host-2, arom-host-3 (the same file for all three). Paste into "Show advanced options →
+# Management → Paste cloud-init script" when you create each VM (ORACLE-SETUP.md step 2). Optional:
+# install-host.sh does the rest (the host's hours, its key, its firewall rule and its service).
+timezone: Asia/Kolkata
+package_update: true
+packages:
+  - curl
+  - iptables-persistent
+runcmd:
+  - install -d -o ubuntu -g ubuntu /home/ubuntu/arom

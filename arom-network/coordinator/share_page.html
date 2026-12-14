@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Shared file · Clear Sky</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f6f3ee; --card: #fffdf9; --ink: #1d1a17; --muted: #6f675e; --acc: #c8643b; --line: #e4ddd3; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #171513; --card: #211e1b; --ink: #f1ece5; --muted: #a59d93; --line: #35302b; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--ink);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 20px; }
+  main { width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 28px; }
+  h1 { font-size: 22px; margin: 0 0 6px; overflow-wrap: anywhere; }
+  p { margin: 0 0 14px; color: var(--muted); }
+  .brand { font-weight: 700; letter-spacing: .02em; color: var(--acc); margin-bottom: 18px; }
+  button { width: 100%; border: 0; border-radius: 12px; padding: 13px 16px; font: inherit; font-weight: 600;
+           background: var(--acc); color: #fff; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  .bar { height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; margin: 14px 0 0; display: none; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--acc); transition: width .2s; }
+  .err { color: #c0392b; }
+  small { display: block; margin-top: 16px; color: var(--muted); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">Clear Sky</div>
+  <h1 id="t">Backslash Zero network</h1>
+  <p id="s">This is a storage network. Its programs talk to <code>/api/status</code>. Shared files open here from a share link.</p>
+  <button id="go" hidden>Download</button>
+  <div class="bar" id="bar"><i id="fill"></i></div>
+  <small id="note" hidden>The file is unlocked in this browser. The key is in the part of the link after #, which browsers never send to the network, so the network can't open the file.</small>
+</main>
+<script type="module">
+// CONTRACT §13 share link: #/share/<file_id>/<base64url(file_key)>/<share_token> (CONTRACT-CHANGES #13)
+import { decryptName, decryptWithFileKey } from "/webcrypto/bzcrypto.js";
+const $ = (id) => document.getElementById(id);
+const m = location.hash.match(/^#\/share\/([0-9a-f]{32})\/([A-Za-z0-9_-]{43})\/([A-Za-z0-9_-]{8,128})$/);
+const fmt = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : b >= 1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1e3)) + " KB";
+function fail(msg) {
+  msg = String(msg || "");
+  $("t").textContent = "Can't open this link"; $("s").textContent = msg.charAt(0).toUpperCase() + msg.slice(1);
+  $("s").className = "err"; $("go").hidden = true; $("note").hidden = true; $("bar").style.display = "none";
+}
+if (m) {
+  const [, fid, k64, tok] = m;
+  const key = Uint8Array.from(atob(k64.replace(/-/g, "+").replace(/_/g, "/") + "="), (c) => c.charCodeAt(0));
+  const q = "?t=" + encodeURIComponent(tok);
+  $("t").textContent = "Opening a shared file…"; $("s").textContent = "";
+  try {
+    const r = await fetch(`/api/share/${fid}${q}`);
+    if (!r.ok) throw new Error(((await r.json().catch(() => ({}))).error || {}).message || "This link doesn't work.");
+    const info = await r.json();
+    let name = "shared file";
+    try { name = await decryptName(info.enc_name, key); } catch { throw new Error("This link is incomplete or was changed: the key in it doesn't fit the file."); }
+    $("t").textContent = name;
+    $("s").textContent = `Shared with you · about ${fmt(info.size_cipher)} · locked until it reaches this browser`;
+    $("go").hidden = false; $("note").hidden = false;
+    $("go").onclick = async () => {
+      $("go").disabled = true; $("go").textContent = "Downloading…"; $("bar").style.display = "block";
+      try {
+        const b = await fetch(`/api/share/${fid}/blob${q}`);
+        if (!b.ok) throw new Error(((await b.json().catch(() => ({}))).error || {}).message || "Couldn't download the file.");
+        const total = +b.headers.get("content-length") || info.size_cipher, parts = []; let got = 0;
+        const rd = b.body.getReader();
+        for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; $("fill").style.width = Math.min(95, got / total * 95) + "%"; }
+        $("go").textContent = "Unlocking…";
+        const out = await decryptWithFileKey(new Blob(parts), key, info.enc_name);
+        $("fill").style.width = "100%";
+        const a = document.createElement("a"); a.href = URL.createObjectURL(out.blob); a.download = out.name || name;
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+        $("go").textContent = "Downloaded"; $("s").textContent = "Checked, unlocked and saved by your browser.";
+      } catch (e) { fail(e.message || String(e)); }
+    };
+  } catch (e) { fail(e.message || String(e)); }
+} else if (location.hash.startsWith("#/share/")) {
+  fail("This link is incomplete. Ask for the whole link, including everything after #.");
+}
+</script>
+</body>
+</html>

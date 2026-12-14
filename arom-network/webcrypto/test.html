@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>\0 crypto self-test</title>
+<style>
+  body { font: 15px system-ui, "Segoe UI", sans-serif; margin: 2em; background: #f6efe1; color: #14213d; }
+  button { font: inherit; padding: .5em 1.2em; border-radius: 8px; border: 0; background: #14213d; color: #fff; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #f2a900; outline-offset: 2px; }
+  pre { background: #fbf6ec; padding: 1em; border-radius: 8px; white-space: pre-wrap; }
+  .warn { background: #fff3cd; border-left: 4px solid #f2a900; padding: .8em 1em; display: none; }
+</style>
+</head>
+<body>
+<h1>Backslash Zero: browser crypto self-test</h1>
+<div id="warn" class="warn" role="alert">
+  <b>! Encryption is blocked on this page.</b> Browsers only allow Web Crypto on <code>https://</code> or <code>http://localhost</code>.
+  Fixes: (a) open <code>http://localhost:8000/webcrypto/test.html</code> on the coordinator laptop;
+  (b) in Chrome enable <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> for this address;
+  (c) start the coordinator with HTTPS (<code>python run.py --https</code>).
+</div>
+<p><button id="run">Run all tests</button> <span id="summary" aria-live="polite"></span></p>
+<pre id="out"></pre>
+<script type="module">
+import * as bz from "./bzcrypto.js";
+
+const out = document.getElementById("out");
+const summary = document.getElementById("summary");
+let pass = 0, fail = 0;
+const line = (ok, msg) => { ok ? pass++ : fail++; out.textContent += `${ok ? "✓ PASS" : "✗ FAIL"}  ${msg}\n`; };
+const note = (msg) => { out.textContent += `   ${msg}\n`; };
+
+if (!window.isSecureContext || !crypto.subtle) document.getElementById("warn").style.display = "block";
+
+async function expectFail(fn) { try { await fn(); return false; } catch { return true; } }
+
+async function run() {
+  out.textContent = ""; pass = fail = 0;
+  const V = await (await fetch("./test-vectors.json", { cache: "no-store" })).json();
+
+  // 1. KDF vector (CONTRACT §13)
+  let t = performance.now();
+  const keys = await bz.deriveUserKeys(V.kdf.password, V.kdf.salt_b64);
+  note(`PBKDF2 600k took ${Math.round(performance.now() - t)} ms`);
+  line(bz.bytesToHex(bz.b64decode(keys.authKeyB64)) === V.kdf.auth_key, "auth_key matches the contract vector");
+  line(await bz.sha256Hex(bz.b64decode(keys.authKeyB64)) === V.kdf.sha256_auth_key, "sha256(auth_key) matches");
+  line(bz.bytesToHex(await bz.fileKeyBytes(keys.encKey, V.kdf.file_id)) === V.kdf.file_key, "file_key matches");
+
+  // 2. Python-made containers decrypt here (cross-language)
+  for (const p of V.payloads) {
+    const blob = new Blob([bz.hexToBytes(p.container_hex)]);
+    line(await bz.sha256Hex(blob) === p.sha256, `${p.name}: sha256 of Python container`);
+    const r = await bz.decryptFile(blob, keys.encKey, p.file_id, p.enc_name);
+    const got = bz.bytesToHex(new Uint8Array(await r.blob.arrayBuffer()));
+    line(got === p.plaintext_hex && r.name === p.name, `${p.name}: Python container decrypts in the browser`);
+  }
+
+  // 3. Browser round trips
+  const sizes = [0, 1, 1048575, 1048576, 1048577, 5 * 1048576];
+  for (const n of sizes) {
+    for (const name of ["x.bin.jpg", "x.txt"]) {
+      const data = new Uint8Array(n);
+      for (let i = 0; i < n; i += 65536) crypto.getRandomValues(data.subarray(i, Math.min(n, i + 65536)));
+      const fid = bz.newFileId();
+      const e = await bz.encryptFile(new File([data], name), keys.encKey, fid);
+      const d = await bz.decryptFile(e.blob, keys.encKey, fid, e.encName);
+      const back = new Uint8Array(await d.blob.arrayBuffer());
+      line(back.length === n && back.every((x, i) => x === data[i]) && d.name === name,
+           `round trip ${n} bytes (${e.compressed ? "gzip" : "no gzip"})`);
+    }
+  }
+  const big = new Uint8Array(20 * 1048576);
+  for (let i = 0; i < big.length; i += 65536) crypto.getRandomValues(big.subarray(i, i + 65536));
+  t = performance.now();
+  const fidBig = bz.newFileId();
+  const eb = await bz.encryptFile(new File([big], "big.bin.zip"), keys.encKey, fidBig);
+  const t1 = performance.now();
+  const db = await bz.decryptFile(eb.blob, keys.encKey, fidBig, eb.encName);
+  line(db.blob.size === big.length, `20 MB: encrypt ${Math.round(t1 - t)} ms, decrypt ${Math.round(performance.now() - t1)} ms`);
+
+  // 4. Tamper detection
+  const fid = bz.newFileId();
+  const e = await bz.encryptFile(new File([new Uint8Array(3000).fill(7)], "t.bin.png"), keys.encKey, fid);
+  const bytes = new Uint8Array(await e.blob.arrayBuffer());
+  const flipped = bytes.slice(); flipped[100] ^= 1;
+  line(await expectFail(() => bz.decryptFile(new Blob([flipped]), keys.encKey, fid, e.encName)), "flipped byte is rejected");
+  line(await expectFail(() => bz.decryptFile(new Blob([bytes.slice(0, -10)]), keys.encKey, fid, e.encName)), "truncation is rejected");
+  const hdr = bytes.slice(); hdr[5] ^= 1;
+  line(await expectFail(() => bz.decryptFile(new Blob([hdr]), keys.encKey, fid, e.encName)), "changed header is rejected");
+  line(await expectFail(() => bz.decryptFile(e.blob, keys.encKey, bz.newFileId(), e.encName)), "wrong file id is rejected");
+
+  // 5. Receipts
+  line(await bz.verifyReceipt(V.receipt.canonical, V.receipt.sig_b64, V.receipt.jwk), "signed receipt verifies");
+  line(!(await bz.verifyReceipt(V.receipt.canonical.replace("10000", "9999"), V.receipt.sig_b64, V.receipt.jwk)),
+       "edited receipt is rejected");
+
+  summary.textContent = fail ? `✗ ${fail} failed, ${pass} passed` : `✓ all ${pass} passed`;
+  document.title = fail ? `FAIL ${fail}` : `PASS ${pass}`;
+}
+
+document.getElementById("run").addEventListener("click", () => run().catch((e) => { line(false, e.message); summary.textContent = "✗ error"; }));
+if (new URLSearchParams(location.search).has("auto")) document.getElementById("run").click();
+</script>
+</body>
+</html>

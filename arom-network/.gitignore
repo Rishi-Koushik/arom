@@ -1,0 +1,15 @@
+# live and test data, never in git
+data/
+received/
+share/
+deploy/oracle/out/
+bz-host-kit.zip
+*.db
+*.log
+.env
+*.env
+__pycache__/
+*.pyc
+.pytest_cache/
+# unrelated personal notes
+MR25_*
