@@ -1,0 +1,90 @@
+/* Backslash Zero: accessibility fixes + legal/consent components. Shared by both apps.
+   Canonical copy: bz-app/src/compliance.css. Copy it to bz-host/src/ after editing.
+   Loaded LAST so these overrides win. Every colour pair below was checked against WCAG 2.1 AA:
+   text 4.5:1; borders of controls and focus rings 3:1 (see COMPLIANCE.md for the numbers). */
+
+/* ---------- contrast tokens ---------- */
+:root {
+  --ink-3: #535d78;        /* was #5e6884: 4.48:1 on bg-elev, now ≥4.9 */
+  --line-strong: #827a6b;  /* borders of inputs, toggles and chips: ≥3.4:1 */
+  --spark-line: #9a6a00;   /* amber is too light for thin lines on cream; this keeps 3.3–4.4:1 */
+}
+:root[data-theme="dark"] { --ink-3: #aaa89e; --line-strong: #807e76; --spark-line: var(--spark); }
+:root[data-theme="black"] { --line-strong: #686e68; --spark-line: var(--spark); }
+
+:focus-visible { outline: 2px solid var(--spark-line) !important; outline-offset: 2px; }
+.steps i.on, .prog i { background: var(--spark-line); }
+.list .li.unread { box-shadow: inset 3px 0 0 var(--spark-line); }
+.plan.on { border-color: var(--spark-line); }
+.field input, .field select, .field textarea, .otp input, .btn.ghost, .search, .chip, .inline-sel.boxed, .icon-btn,
+.pin-pad button, .act, .plan, .drive, .preset { border-color: var(--line-strong); }
+.field input:focus, .field select:focus, .field textarea:focus, .otp input:focus { border-color: var(--spark-line) !important; box-shadow: 0 0 0 4px var(--spark-soft) !important; }
+.sw span { background: var(--line-strong); }
+.sw input:focus-visible + span { outline: 2px solid var(--spark-line); outline-offset: 2px; }
+.wgrid i, .strip i { border-color: var(--line-strong); }
+.wgrid i:focus-visible { outline-offset: 1px; }
+.strip b, .wgrid i.now { background-color: var(--spark-line); }
+.wgrid i.now:not(.on) { background: var(--bg-elev); box-shadow: 0 0 0 2px var(--spark-line); }
+input::placeholder, textarea::placeholder { color: var(--ink-3); opacity: 1; }
+[aria-invalid="true"] { border-color: var(--err) !important; }
+.field .err, .field.err { color: var(--err); }
+
+/* skip link: first thing a keyboard user reaches */
+.skip { position: fixed; left: 12px; top: -60px; z-index: 100; padding: 10px 16px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-weight: 600; text-decoration: none; transition: top .2s; }
+.skip:focus { top: 12px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- forms ---------- */
+.field textarea { font: inherit; color: inherit; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--card); resize: vertical; }
+.field textarea:focus { outline: none; }
+fieldset.field { border: 0; padding: 0; margin: 0; }
+fieldset.field legend { font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; padding: 0; }
+.radios label, .check { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; padding: 6px 0; cursor: pointer; }
+.radios input, .check input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+.check span { color: var(--ink-2); }
+.check b { color: var(--ink); font-weight: 600; }
+.req { color: var(--err); font-weight: 700; }
+.age-box { display: grid; gap: 12px; padding: 14px; border-radius: 14px; background: var(--bg-elev); border: 1px solid var(--line); }
+
+/* ---------- consent banner ---------- */
+.consent {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; width: min(760px, calc(100% - 24px));
+  display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 16px 18px; border-radius: 20px;
+  background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); box-shadow: 0 18px 50px rgba(0, 0, 0, .25);
+  animation: consentIn .35s var(--ease) both;
+}
+.consent.out { opacity: 0; transform: translate(-50%, 12px); transition: all .25s; }
+.consent-t { flex: 1 1 320px; display: grid; gap: 2px; font-size: 13.5px; color: var(--ink-2); }
+.consent-t b { color: var(--ink); font-size: 14.5px; }
+.consent-b { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+@keyframes consentIn { from { opacity: 0; transform: translate(-50%, 16px); } }
+@media (max-width: 820px) and (pointer: coarse) { .consent { bottom: calc(96px + env(safe-area-inset-bottom)); } }
+
+/* ---------- legal pages ---------- */
+.legal { font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.legal h4 { font: 600 16px var(--font-display); color: var(--ink); margin: 22px 0 6px; }
+.legal p { margin: 0 0 10px; }
+.legal ul { margin: 0 0 10px; padding-left: 20px; }
+.legal li { margin: 4px 0; }
+.legal b { color: var(--ink); }
+.ltable { overflow-x: auto; margin: 8px 0 14px; border: 1px solid var(--line); border-radius: 12px; }
+.ltable table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.ltable th, .ltable td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+.ltable thead th { background: var(--bg-elev); color: var(--ink); font-weight: 600; }
+.ltable tbody th { color: var(--ink); font-weight: 600; }
+.ltable tr:last-child > * { border-bottom: 0; }
+.ltable code { font-size: 12.5px; }
+.biz .k { width: 140px; }
+.tbd { background: var(--spark-soft); color: var(--ink); border-radius: 6px; padding: 1px 6px; font-weight: 600; }
+.legal-foot { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; margin-top: 26px; font-size: 13px; }
+.legal-foot .linkbtn { font-weight: 500; color: var(--ink-2); }
+.sample-tag { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--spark-soft); color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* empty states that replaced sample data */
+.empty-card { text-align: center; padding: 36px 24px; }
+.empty-card .cone { color: var(--accent); margin-bottom: 8px; }
+.empty-card .cone svg { width: 40px; height: 40px; }
