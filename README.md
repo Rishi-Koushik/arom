@@ -18,4 +18,4 @@ How hosting works on the live network (see `arom-network/CONTRACT-CHANGES.md`):
 
 Start with `arom-network/SUPREME-README.md`. The app icons are generic placeholders for now.
 
-Contributors: Rishi Koushik and vinodhammad13, with Claude (Anthropic) as co-author on commits.
+Contributors: [Rishi Koushik](https://github.com/Rishi-Koushik) and [VinDo20](https://github.com/VinDo20), with Claude (Anthropic) as co-author on commits.
