@@ -1,0 +1,12 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/schemas/
+*.apk
+*.aab
+*.jks
+*.keystore
+key.properties
+keystore.properties
+local.properties
+.env
+src-tauri/gen/android/.kotlin/
