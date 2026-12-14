@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-app="requester">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="robots" content="noindex" />
+  <title>Unsubscribe · Clear Sky</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles-v2.css" />
+  <link rel="stylesheet" href="compliance.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div id="app"><div class="onb"><main class="onb-card enter" style="max-width:480px">
+    <div class="brand"><div class="logo" aria-hidden="true"><img src="logo.png" alt=""></div><div><b>Clear Sky</b><span>Email preferences</span></div></div>
+    <h1 id="main" tabindex="-1">You're unsubscribed</h1>
+    <p class="lede" id="msg">Loading…</p>
+    <div style="display:grid;gap:10px">
+      <button class="btn ghost" id="undo" type="button">Undo, keep sending these</button>
+      <button class="btn ghost" id="all" type="button">Unsubscribe from all optional emails</button>
+    </div>
+    <p class="muted" style="font-size:13px;margin-top:18px">Security emails, like sign-in codes, are still sent because they keep your account safe. To stop everything, delete your account in the app or send a data request.</p>
+  </main></div></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="unsubscribe.js"></script>
+</body>
+</html>

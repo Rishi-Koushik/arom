@@ -1,0 +1,169 @@
+/* AROM phone themes (html.phone only; desktop keeps its own palettes).
+   Light  = same cream base as AROM, pop = Haimiya senpai pink
+   Dark   = the app's standard dark (no phone override)
+   Black  = extra dark #0c0e0c / #d8323c / #eaebea (unchanged) */
+:root.phone[data-theme="light"] {
+  --accent: #e0407f; --accent-ink: #fff7fa; --accent-soft: #f8dbe7;
+  --spark: #ff7eb3; --spark-ink: #3a0f24; --spark-soft: #ffd3e4;
+  --ink: #2a1630; --ink-2: #5a3a58; --ink-3: #7d5c7a;
+  --warn: #a02a5c; --warn-soft: var(--spark-soft); --err: #b3233f;
+  --shadow: 0 1px 2px rgba(224, 64, 127, .08), 0 8px 24px rgba(224, 64, 127, .10);
+}
+:root.phone .seg { grid-template-columns: repeat(3, 1fr); }
+.swatch.p-light { background: #f6efe1; --sw-pop: #e0407f; --sw-acc: #ff7eb3; }
+.swatch.p-dark { background: #262624; --sw-pop: #faf9f5; --sw-acc: #d97757; }
+
+/* real glass: let the refracted backdrop show through, keep only a faint tint + rim light */
+.pills.glass-real, .pillbar .round.big.glass-real {
+  background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.02) 50%, rgba(255,255,255,.08)) !important;
+  border: 1px solid rgba(255,255,255,.35) !important;
+  box-shadow: 0 12px 34px rgba(0,0,0,.25), inset 0 1.5px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.2), inset 0 0 14px rgba(255,255,255,.12) !important;
+}
+.pill-ind.glass-real {
+  background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.04)) !important;
+  border: 1px solid rgba(255,255,255,.45) !important;
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.7), inset 0 0 12px rgba(255,255,255,.18), 0 6px 16px rgba(0,0,0,.2) !important;
+}
+
+/* no backdrop-filter at all: stronger tint + rim so the bar stays readable */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .pills, .pillbar .round.big { background: color-mix(in srgb, var(--card) 82%, transparent) !important; border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent) !important; }
+  .pill-ind { background: color-mix(in srgb, var(--ink) 14%, transparent) !important; }
+}
+
+/* bar icons: legible over any content (>= 4.5:1 inactive, full ink active) */
+.pill-tab { color: var(--ink-2); }
+.pill-tab.on, .pillbar .round.big { color: var(--ink); }
+.pill-tab svg, .pillbar .round.big svg { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--bg) 70%, transparent)); stroke-width: 2.2; }
+
+/* profile = a tab that slowly opens out of the avatar (top right) */
+.prof-scrim { position: fixed; inset: 0; z-index: 29; background: rgba(0,0,0,.38); opacity: 0; pointer-events: none; transition: opacity 1s var(--ease); }
+.prof-scrim.open { opacity: 1; pointer-events: auto; }
+.prof-panel {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 30; max-height: 86%; overflow: auto;
+  background: var(--bg); border-radius: 0 0 34px 34px; border-bottom: 1px solid var(--line);
+  box-shadow: 0 24px 60px rgba(0,0,0,.35);
+  clip-path: circle(0 at calc(100% - 38px) 38px); transform: translateY(-14px) scale(.96); transform-origin: 100% 0; opacity: .6;
+  transition: clip-path 1.1s cubic-bezier(.22, .9, .25, 1), transform 1.1s cubic-bezier(.22, .9, .25, 1), opacity .8s var(--ease);
+  pointer-events: none;
+}
+.prof-panel.open { clip-path: circle(160% at calc(100% - 38px) 38px); transform: none; opacity: 1; pointer-events: auto; }
+.prof-top { display: flex; justify-content: space-between; align-items: center; padding: max(12px, env(safe-area-inset-top)) 14px 0 18px; position: sticky; top: 0; z-index: 2; background: linear-gradient(var(--bg) 70%, transparent); }
+.notif-panel { clip-path: circle(0 at 38px 38px); transform-origin: 0 0; border-radius: 0 0 34px 34px; }
+.notif-panel.open { clip-path: circle(160% at 38px 38px); }
+.np-title { font: 600 22px var(--font-display); }
+.notif-panel .li.unread { box-shadow: inset 3px 0 0 var(--spark); }
+.prof-top .grabber { display: block; width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin-left: calc(50% - 40px); }
+.prof-body { padding: 0 16px 28px; }
+.avatar-btn[aria-expanded="true"] { background: var(--accent); color: var(--accent-ink); }
+@media (prefers-reduced-motion: reduce) { .prof-panel, .prof-scrim { transition-duration: .01s; } }
+
+/* ---------- phone: Storage page slides in from the right ---------- */
+.stack-page {
+  position: fixed; inset: 0; z-index: 15; background: var(--bg); display: flex; flex-direction: column;
+  padding-top: max(30px, env(safe-area-inset-top));
+  transform: translateX(104%); visibility: hidden;
+  transition: transform .5s cubic-bezier(.22, .9, .25, 1), visibility 0s .5s;
+}
+.stack-page.open { transform: none; visibility: visible; transition: transform .5s cubic-bezier(.22, .9, .25, 1), visibility 0s; box-shadow: -18px 0 40px rgba(0,0,0,.18); }
+.st-head { display: flex; align-items: center; gap: 12px; padding: 0 16px 10px; flex: none; }
+.st-head h1 { margin: 0; font: 600 28px var(--font-display); line-height: 1.1; }
+.st-head p { margin: 2px 0 0; color: var(--ink-2); font-size: 13.5px; }
+.sl-tab { position: relative; z-index: 1; width: 88px; height: 50px; border: 0; background: none; border-radius: 999px; font-size: 13.5px; color: var(--ink-2); transition: color .25s; }
+.sl-tab.on { color: var(--ink); font-weight: 600; }
+.sl-track { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.sl-track::-webkit-scrollbar { display: none; }
+.sl-slide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow-y: auto; padding: 4px 16px 130px; display: block; }
+.sl-slide > .stagger { display: grid; gap: 16px; }
+.sl-slide .page-h { display: none; }
+.sl-slide { overflow-x: hidden; min-width: 0; }
+.sl-slide > .stagger { grid-template-columns: minmax(0, 1fr); }
+.sl-slide .stagger > *, .sl-slide .toolbar { min-width: 0; max-width: 100%; }
+.sl-slide .chips { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+.sl-slide .chips::-webkit-scrollbar { display: none; }
+
+/* bottom bar: the tab pills slide out with the page, the Storage slider slides in from the right */
+.bar-swap { display: grid; overflow: visible; }
+.bar-swap > * { grid-area: 1 / 1; transition: transform .5s cubic-bezier(.22, .9, .25, 1), opacity .4s var(--ease); }
+.sl-pills { position: relative; display: flex; gap: 4px; padding: 5px; border-radius: 999px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.03)), color-mix(in srgb, var(--card) 38%, transparent);
+  backdrop-filter: blur(30px) saturate(2); -webkit-backdrop-filter: blur(30px) saturate(2);
+  border: 1px solid rgba(255,255,255,.25); box-shadow: 0 14px 40px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.35);
+  transform: translateX(125%); opacity: 0; }
+.sl-ind { position: absolute; top: 5px; left: 5px; width: 88px; height: 50px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.06)); border: 1px solid rgba(255,255,255,.4);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 4px 14px rgba(0,0,0,.2); }
+.pillbar.st-open .pills { transform: translateX(-125%); opacity: 0; pointer-events: none; }
+.pillbar.st-open .sl-pills { transform: none; opacity: 1; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .bar-swap > * { transition-duration: .01s; } }
+
+/* + lives inside the pill: Home · + · Storage, evenly spaced */
+.bar-swap { justify-items: center; }
+.pills { justify-content: space-between; }
+.pill-add { position: relative; z-index: 1; width: 76px; height: 50px; border-radius: 999px; border: 0; background: none; color: var(--ink); display: grid; place-items: center; transition: transform .15s var(--ease); }
+.pill-add:active { transform: scale(.9); }
+.pill-add svg { width: 24px; height: 24px; stroke-width: 2.2; }
+.sl-pills { justify-content: space-between; }
+.sl-pills { touch-action: none; user-select: none; -webkit-user-select: none; }
+.sl-ind.drag { scale: 1.12 1.08; box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 10px 26px rgba(0,0,0,.3); transition: scale .25s cubic-bezier(.3,1.4,.45,1); }
+
+/* 60/30/10: the floating bar and top buttons are card-coloured glass with card-ink icons */
+:root.phone[data-theme^="exp"] :is(.pills, .sl-pills, .pillbar .round.big, .m-top .round) { background-color: color-mix(in srgb, var(--card) 62%, transparent) !important; color: var(--card-ink); }
+:root.phone[data-theme^="exp"] .pill-tab, :root.phone[data-theme^="exp"] .pill-tab.on, :root.phone[data-theme^="exp"] .pillbar .round.big { color: var(--card-ink); }
+
+
+/* crossfade icons with blur: outline <-> filled twin */
+.pill-tab { position: relative; }
+.pill-tab .ic-off, .pill-tab .ic-on { transition: opacity .32s ease, filter .32s ease, transform .32s var(--ease, ease); }
+.pill-tab .ic-on { position: absolute; inset: 0; margin: auto; opacity: 0; filter: blur(5px); transform: scale(.82); }
+.pill-tab.on .ic-on { opacity: 1; filter: blur(0); transform: none; }
+.pill-tab.on .ic-off { opacity: 0; filter: blur(5px); transform: scale(1.12); }
+
+/* reveal with masks: content wipes in from the top when a page opens */
+@property --rv { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+@keyframes rv { from { --rv: 0%; } to { --rv: 120%; } }
+.reveal-on :is(.m-top + *, h1, .card, .list, .list-h) { animation: rv .8s cubic-bezier(.2,.7,.2,1) both; -webkit-mask-image: linear-gradient(180deg, #000 calc(var(--rv) - 22%), transparent var(--rv)); mask-image: linear-gradient(180deg, #000 calc(var(--rv) - 22%), transparent var(--rv)); }
+.reveal-on .card:nth-of-type(2), .reveal-on .list:nth-of-type(2) { animation-delay: .08s; }
+.reveal-on .card:nth-of-type(3), .reveal-on .list:nth-of-type(3) { animation-delay: .16s; }
+.reveal-on .card:nth-of-type(n+4), .reveal-on .list:nth-of-type(n+4) { animation-delay: .24s; }
+
+/* stage the focus: the thing you are on comes forward, the rest recedes */
+.scrim, .prof-scrim { -webkit-backdrop-filter: blur(3px) saturate(.85); backdrop-filter: blur(3px) saturate(.85); }
+.field:has(input:focus, select:focus) ~ .field, form:has(.field input:focus) .field:not(:focus-within) { opacity: .55; transition: opacity .25s; }
+.sheet.expanding { overflow: hidden; will-change: transform, opacity; animation: none !important; }
+
+/* Fitts: big, thumb-reachable targets (>= 48px), primary actions full width at the bottom */
+html.phone :is(.btn, .act, .icon-btn, .li.click, .nav, .x, .inline-sel, .seg button, .tgroup summary) { min-height: 48px; }
+html.phone .icon-btn, html.phone .x { min-width: 48px; }
+html.phone .pill-tab, html.phone .pill-add { min-width: 54px; min-height: 48px; }
+html.phone .sheet-b > .btn:last-child, html.phone .sheet-b > div:last-child > .btn { min-height: 52px; }
+html.phone .sheet-b > div[style*="justify-content:flex-end"] { justify-content: stretch !important; }
+html.phone .sheet-b > div[style*="justify-content:flex-end"] .btn { flex: 1; }
+
+/* Doherty: every touch answers in < 100ms (press state), nothing waits for a click delay */
+html.phone * { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+html.phone :is(.btn, .act, .li.click, .nav, .icon-btn, .pill-tab, .pill-add, .round, .seg button, .tgroup summary):active { transform: scale(.965); filter: brightness(.94); transition: transform 70ms ease-out, filter 70ms; }
+html.phone .skeleton, html.phone .sk { background: linear-gradient(100deg, var(--line) 30%, var(--card) 50%, var(--line) 70%) 0 0 / 200% 100%; animation: sk 1.1s linear infinite; border-radius: 10px; color: transparent; }
+@keyframes sk { to { background-position: -200% 0; } }
+
+/* rubber band: the slider can stretch past its ends and springs back */
+.main, .stack-page, .prof-panel, .sheet, .sheet-b, .sl-track { overscroll-behavior: contain; }
+
+/* pause to confirm: hold the button until it fills */
+.btn.hold { position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.btn.hold .hold-fill { position: absolute; inset: 0; background: rgba(255,255,255,.28); transform: scaleX(0); transform-origin: left; pointer-events: none; }
+.btn.hold:not(.holding) .hold-fill { transition: transform .25s ease-out; }
+.btn.hold span { position: relative; }
+
+
+@media (prefers-reduced-motion: reduce) { .reveal-on * { animation: none !important; -webkit-mask-image: none !important; mask-image: none !important; } }
+
+/* finger-drag bars must own their touches (the global manipulation rule above had overridden these) */
+html.phone .sl-pills, html.phone .sl-pills *, html.phone .pills, html.phone .pills * { touch-action: none; }
+
+/* demo mode strip (demo.js): sits between the two top corner buttons */
+.demo-mark { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); top: calc(max(12px, env(safe-area-inset-top)) + 6px); display: flex; align-items: center; gap: 6px;
+  max-width: calc(100% - 140px); height: 36px; padding: 0 4px 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--spark); color: var(--spark-ink); box-shadow: var(--shadow); white-space: nowrap; }
+.demo-mark .linkbtn { color: inherit; font-weight: 600; text-decoration: underline; height: 32px; min-height: 32px; padding: 0 8px; }
+body:has(.stack-page.open, .prof-panel.open, .scrim) .demo-mark { opacity: 0; pointer-events: none; }
+.demo-mark { transition: opacity .25s; }
