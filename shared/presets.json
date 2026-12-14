@@ -1,0 +1,9 @@
+{
+  "always":  {"label": "Always on (24 h)",           "windows": [{"days": ["*"], "start": "00:00", "end": "24:00"}]},
+  "morning": {"label": "Morning shift 06:00–14:00",  "windows": [{"days": ["*"], "start": "06:00", "end": "14:00"}]},
+  "evening": {"label": "Evening shift 14:00–22:00",  "windows": [{"days": ["*"], "start": "14:00", "end": "22:00"}]},
+  "night":   {"label": "Night shift 22:00–06:00",    "windows": [{"days": ["*"], "start": "22:00", "end": "06:00"}]},
+  "office":  {"label": "Office hours Mon–Fri 09–18", "windows": [{"days": ["mon", "tue", "wed", "thu", "fri"], "start": "09:00", "end": "18:00"}]},
+  "student": {"label": "Student laptop 17:00–01:00", "windows": [{"days": ["*"], "start": "17:00", "end": "01:00"}]},
+  "lab":     {"label": "College lab Mon–Sat 08–17",  "windows": [{"days": ["mon", "tue", "wed", "thu", "fri", "sat"], "start": "08:00", "end": "17:00"}]}
+}

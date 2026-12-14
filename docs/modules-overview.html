@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Backslash Zero — Modules at a glance</title>
+<style>
+  @page { size: A4; margin: 10mm 12mm 10mm 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #14213d; font-size: 9pt; line-height: 1.3; margin: 0; }
+  h1 { font-size: 18pt; margin: 0 0 2pt; letter-spacing: -0.5pt; }
+  .sub { color: #555; margin: 0 0 10pt; }
+  .flow { background: #f6efe1; border-left: 4pt solid #f2a900; padding: 7pt 10pt; margin: 0 0 8pt; font-size: 9pt; }
+  .flow b { color: #14213d; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6pt; }
+  .card { border: 1pt solid #d9d2c3; border-radius: 6pt; padding: 5pt 8pt; break-inside: avoid; }
+  .card h2 { font-size: 11.5pt; margin: 0 0 3pt; display: flex; justify-content: space-between; align-items: baseline; }
+  .num { color: #f2a900; font-weight: 700; margin-right: 4pt; }
+  .tag { font-size: 7.5pt; font-weight: 600; padding: 1pt 5pt; border-radius: 8pt; border: 1pt solid #14213d; white-space: nowrap; }
+  .tag.done { background: #14213d; color: #fff; }
+  ul { margin: 0 0 4pt; padding-left: 13pt; }
+  li { margin: 0; }
+  .tech { font-size: 8.5pt; background: #fbf6ec; border-radius: 4pt; padding: 3pt 6pt; }
+  .tech b { color: #8a6100; }
+  .foot { margin-top: 10pt; font-size: 8.5pt; color: #666; }
+  table { border-collapse: collapse; width: 100%; font-size: 9pt; margin-top: 4pt; }
+  th, td { border: 1pt solid #d9d2c3; padding: 3pt 6pt; text-align: left; }
+  th { background: #f6efe1; }
+</style>
+</head>
+<body>
+<h1>Backslash Zero (\0) — Modules at a glance</h1>
+<p class="sub">Hack With Hyderabad 4.0 · 18 Dec 2026 · status as of 3 Dec 2026</p>
+
+<div class="flow">
+  <b>A</b> user (browser/app) encrypts the file → <b>C</b> coordinator picks 3 hosts whose usage hours cover 24 h →
+  <b>B</b> hosts store encrypted copies → C keeps checking and repairs lost copies.
+</div>
+
+<div class="grid">
+
+<div class="card">
+  <h2><span><span class="num">01</span>Coordinator</span><span class="tag done">✓ Built</span></h2>
+  <ul>
+    <li>Central server; everyone talks to it</li>
+    <li>Logins, uploads, downloads, file records</li>
+    <li>Fast demo clock; live updates; "changes while away"</li>
+  </ul>
+  <div class="tech"><b>Tech:</b> Python 3.12, FastAPI (web API), Uvicorn (server), <b>SQL</b> database (SQLite), Server-Sent Events (live feed), httpx</div>
+</div>
+
+<div class="card">
+  <h2><span><span class="num">02</span>Placement</span><span class="tag">Next</span></h2>
+  <ul>
+    <li>Reads each host's usage hours</li>
+    <li>Picks 3 hosts that together cover 24 h</li>
+    <li>Warns about uncovered hours</li>
+  </ul>
+  <div class="tech"><b>Tech:</b> pure Python (standard library); week split into 672 slots of 15 min</div>
+</div>
+
+<div class="card">
+  <h2><span><span class="num">03</span>Integrity</span><span class="tag">Planned</span></h2>
+  <ul>
+    <li>Spot-checks hosts still hold real data</li>
+    <li>Detects tampering/loss; makes new copies</li>
+    <li>Signed receipt of where a file is</li>
+  </ul>
+  <div class="tech"><b>Tech:</b> Python, SHA-256 Merkle proofs, ECDSA P-256 signatures (cryptography library), background loops</div>
+</div>
+
+<div class="card">
+  <h2><span><span class="num">04</span>Provider (host)</span><span class="tag">Planned</span></h2>
+  <ul>
+    <li>Program a host runs to lend disk space</li>
+    <li>Stores copies, answers checks, sends heartbeats</li>
+    <li>Goes "off" outside its usage hours</li>
+  </ul>
+  <div class="tech"><b>Tech:</b> Python standard library only (runs on old phones via Termux), built-in HTTP server</div>
+</div>
+
+<div class="card">
+  <h2><span><span class="num">05</span>Web crypto</span><span class="tag">Planned</span></h2>
+  <ul>
+    <li>Encrypts files on the user's device</li>
+    <li>Password never leaves the device</li>
+    <li>File names encrypted too</li>
+  </ul>
+  <div class="tech"><b>Tech:</b> JavaScript Web Crypto: PBKDF2 + HKDF (keys), AES-256-GCM (encryption), gzip; matching Python copy for tests</div>
+</div>
+
+<div class="card">
+  <h2><span><span class="num">06</span>Web app / user app</span><span class="tag">UI built</span></h2>
+  <ul>
+    <li>Screens users see: files, upload, protection, bill</li>
+    <li>Keeps a local record of where each file is</li>
+    <li>Data is still sample data until wired up</li>
+  </ul>
+  <div class="tech"><b>Tech:</b> HTML, CSS, plain JavaScript; desktop + Android app with Tauri 2 (Rust + system webview)</div>
+</div>
+
+<div class="card">
+  <h2><span><span class="num">07</span>Ledger</span><span class="tag">Planned</span></h2>
+  <ul>
+    <li>Bills users per GB per month</li>
+    <li>Pays hosts for verified storage</li>
+    <li>Demo credits only (paise)</li>
+  </ul>
+  <div class="tech"><b>Tech:</b> Python, <b>SQL</b> tables (SQLite), tiered pricing maths</div>
+</div>
+
+<div class="card">
+  <h2><span><span class="num">08</span>Dashboard</span><span class="tag">Planned</span></h2>
+  <ul>
+    <li>Live screen for judges on the projector</li>
+    <li>24-hour ring of host shifts, live feed</li>
+    <li>Demo buttons: switch off, "ransomware"</li>
+  </ul>
+  <div class="tech"><b>Tech:</b> HTML, CSS, JavaScript, SVG graphics, Server-Sent Events</div>
+</div>
+
+<div class="card">
+  <h2><span><span class="num">09</span>Launcher</span><span class="tag">Planned</span></h2>
+  <ul>
+    <li>One command starts server + 6 demo hosts</li>
+    <li>LAN mode, HTTPS, clean reset</li>
+  </ul>
+  <div class="tech"><b>Tech:</b> Python (subprocess, argparse), self-signed HTTPS certificate</div>
+</div>
+
+<div class="card">
+  <h2><span><span class="num">10</span>Tests</span><span class="tag">Planned</span></h2>
+  <ul>
+    <li>Joins all modules; end-to-end test</li>
+    <li>Failure drills (host dies, tampering…)</li>
+    <li>Demo script for stage</li>
+  </ul>
+  <div class="tech"><b>Tech:</b> Python unittest, FastAPI TestClient, scripted chaos drills</div>
+</div>
+
+<div class="card">
+  <h2><span><span class="num">11</span>AI hours</span><span class="tag">Planned</span></h2>
+  <ul>
+    <li>Understands hours in plain words ("weekdays 9 to 6", Hinglish)</li>
+    <li>Learns when hosts are really online</li>
+  </ul>
+  <div class="tech"><b>Tech:</b> Python rules parser (regex, works offline) + optional LLM over HTTP; per-slot statistics</div>
+</div>
+
+<div class="card">
+  <h2><span><span class="num">12</span>Pitch</span><span class="tag">Planned</span></h2>
+  <ul>
+    <li>Pitch script, slides, judge Q&amp;A</li>
+    <li>Submission text</li>
+  </ul>
+  <div class="tech"><b>Tech:</b> Markdown documents + slide deck (no code)</div>
+</div>
+
+</div>
+
+<p class="foot">Rules across all modules: no internet needed at the venue · server never sees passwords, keys or file contents ·
+every file = 3 encrypted copies on 3 devices covering 24 h · company accounts are a later to-do.</p>
+</body>
+</html>
