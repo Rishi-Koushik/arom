@@ -7,7 +7,7 @@ You do the steps that need your Oracle account: signing up, creating the network
 | VM | Shape | Disk | Job | Open to the internet |
 |---|---|---|---|---|
 | `arom-net` | Ampere A1, 1 core, 6 GB | 47 GB | The network, HTTPS on 443, real mode, network key, nightly backup | 443 (HTTPS), 80 (certificate renewals), 22 (SSH) |
-| `arom-host-1` | Ampere A1, 1 core, 6 GB | 47 GB | Host, morning hours (06:00–14:00 IST) | 22 only. Port 9001 is open only inside the cloud network |
+| `arom-host-1` | Ampere A1, 1 core, 6 GB | 47 GB | Standby host, always on (24 h); used only when no other host is online (CONTRACT-CHANGES #12, #14) | 22 only. Port 9001 is open only inside the cloud network |
 | `arom-host-2` | same | 47 GB | Host, evening hours (14:00–22:00) | same |
 | `arom-host-3` | same | 47 GB | Host, night hours (22:00–06:00) | same |
 
