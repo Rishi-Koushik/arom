@@ -339,14 +339,14 @@ function openLink() {
     </form>`}
     ${tauri ? `<div class="list-h">Run it from this app</div>
     <div class="list">
-      <div class="li"><span class="k">Project1 folder</span><input id="lproj" value="${esc(projectDir())}" aria-label="Project1 folder" spellcheck="false"></div>
+      <div class="li"><span class="k">Network folder</span><input id="lproj" value="${esc(projectDir())}" aria-label="Network folder (arom-network)" spellcheck="false"></div>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
       <button class="btn sm" id="astart">${L ? "Start the agent again" : "Start hosting on this device"}</button>
       ${S.agentPid ? `<button class="btn ghost sm" id="astop">Stop the agent</button>` : ""}
     </div>
     <p class="muted" id="amsg" style="font-size:12.5px;margin:6px 0 0">Runs the command below with no console window. It keeps hosting when you close the app.</p>` : ""}
-    <div class="list-h">Start the agent by hand (PowerShell, in the Project1 folder)</div>
+    <div class="list-h">Start the agent by hand (PowerShell, in the network folder: arom-network)</div>
     <div class="code" id="lcmd" style="white-space:pre-wrap;word-break:break-all">${esc(agentCommand(server))}</div>
     <button class="btn ghost sm" id="lcopy" style="margin-top:8px">Copy command</button>
     <p class="muted" style="font-size:12.5px">It uses the name, folder, space and hours you chose in this app. The first time, set <span class="mono">$env:BZ_NETWORK_KEY</span> to the network key in the same window.</p>`, (b, close) => {
