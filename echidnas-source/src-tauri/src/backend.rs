@@ -25,15 +25,44 @@ fn log_path(kind: &str) -> PathBuf {
     dir.join(format!("{kind}.log"))
 }
 
+/// The network folder (with the host agent) near this app: walking up from the app's own location, a folder
+/// named `arom-network` (the GitHub repo's layout) or `Project1` (the original layout), or the folder itself.
+fn find_project(must_have: &str) -> Option<PathBuf> {
+    let mut starts = Vec::new();
+    if let Ok(exe) = std::env::current_exe() {
+        starts.push(exe);
+    }
+    if let Ok(cwd) = std::env::current_dir() {
+        starts.push(cwd);
+    }
+    for start in starts {
+        for dir in start.ancestors().skip(1) {
+            for cand in [dir.join("arom-network"), dir.join("Project1"), dir.to_path_buf()] {
+                if cand.join(must_have).is_file() {
+                    return Some(cand);
+                }
+            }
+        }
+    }
+    None
+}
+
 fn check_folder(project: &str, must_have: &str) -> Result<PathBuf, String> {
     let p = PathBuf::from(project.trim());
+    if p.is_absolute() && p.join(must_have).is_file() {
+        return Ok(p);
+    }
+    // The saved folder is from another PC (or the default): use the one that came with this app, if any.
+    if let Some(found) = find_project(must_have) {
+        return Ok(found);
+    }
     if !p.is_absolute() {
-        return Err("Use the full path of the Backslash Zero folder, like D:\\Claude\\Project1".into());
+        return Err("Use the full path of the network folder (arom-network in the repo), like D:\\arom\\arom-network".into());
     }
-    if !p.join(must_have).is_file() {
-        return Err(format!("{} isn't a Backslash Zero folder (no {must_have} in it).", p.display()));
-    }
-    Ok(p)
+    Err(format!(
+        "{} isn't the network folder (no {must_have} in it). Set the folder to arom-network inside the AROM repo, like D:\\arom\\arom-network.",
+        p.display()
+    ))
 }
 
 fn url_ok(u: &str) -> bool {
@@ -352,3 +381,19 @@ pub fn set_autostart(enable: bool, project: String, data_dir: String) -> Result<
 
 #[tauri::command]
 pub fn autostart_state() -> bool { startup_script().map(|f| f.exists()).unwrap_or(false) }
+
+#[cfg(test)]
+mod folder_tests {
+    use super::check_folder;
+
+    #[test]
+    fn a_folder_from_another_pc_falls_back_to_the_one_near_the_app() {
+        let p = check_folder("Z:\\not\\here", "provider/__main__.py").expect("found the network folder");
+        assert!(p.join("provider/__main__.py").is_file(), "{}", p.display());
+    }
+
+    #[test]
+    fn a_relative_path_still_falls_back() {
+        assert!(check_folder("Project1", "provider/__main__.py").is_ok());
+    }
+}
