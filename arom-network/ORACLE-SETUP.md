@@ -125,6 +125,7 @@ sudo systemctl restart arom-coordinator
 It then takes copies only while no other host is online with room, and serves downloads only when no other holder answers. The live network has `arom-host-1` as its standby.
 
 - **One copy, placed on hosts that are on (CONTRACT-CHANGES #14):** `/etc/arom/config.json` has `"replicas": 1` and `"dynamic_placement": true`. A copy parked on the standby moves to a person's device as soon as one is on. For more safety, raise `replicas` and restart.
+- **Network key: OFF since 15 Dec 2026** (prototype; owner's choice). Any Echidna's Source download can join as a host. To turn it back on, see CONTRACT-CHANGES "Network key switched off".
 - **Lifting a suspension the network caused** (for example relay timeouts): `cd /opt/arom/app && sudo /opt/arom/venv/bin/python -m coordinator.admin --config /etc/arom/config.json show`, then `... reinstate <host> --why "<reason>"`.
 
 ## Step 5. The three hosts (on each `arom-host-N`)
