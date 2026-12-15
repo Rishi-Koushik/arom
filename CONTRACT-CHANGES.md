@@ -370,3 +370,15 @@ Not a contract change (no endpoint or field changes); recorded here because it c
 - **Live result (14 Dec):** after the switch, the phone's copies passed 76/76 re-checks and every file settled to one copy on people's devices (33 on the phone, 3 on the laptop and the phone); the VPS copies were retired.
 - **Rollback:** remove `replicas` and `dynamic_placement` from `/etc/arom/config.json` and restart (3 copies again; repair rebuilds them). Code backup: `/opt/arom/backup-onecopy-202612140114`.
 - **Tests:** `tests/single_copy_test.py` 10/10 (one copy on the laptop; laptop off → the phone; both off → the standby; laptop back → moved off the standby and deleted there; a lost copy counts again after a re-check); `TestRelayTiming.test_no_work_for_a_closed_poll`; `tests/relay_test.py` 19/19 and all unit tests with the defaults.
+
+## Live setting · Network key switched off on Oracle (no code change) · 15 Dec 2026
+
+The owner approved switching it off: "this is just a prototype so 1. for as long as it doesnt cost me credits or money it should be fine".
+
+- **What changed:** `BZ_NETWORK_KEY` is commented out in `/etc/arom/coordinator.env`, so any freshly downloaded Echidna's Source can join as a host with no key. Leave the app's "Network key" box empty.
+- **Still in place:**
+  - the sign-in and sign-up rate limits (#10 I2);
+  - new hosts start on a trial;
+  - spot-checks, reputation and suspension.
+- **Known risk while files are kept as one copy (#14):** a host that joins, takes a file's only copy and deletes it loses that file. For safety, set `"replicas": 2`.
+- **Undo:** `sudo sed -i 's/^#BZ_NETWORK_KEY_OFF_15DEC=/BZ_NETWORK_KEY=/' /etc/arom/coordinator.env && sudo systemctl restart arom-coordinator`. Backup: `/opt/arom/backup-nokey-202612151532`.
