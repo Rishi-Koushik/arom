@@ -17,6 +17,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# Results print arrows and ticks; a Windows console (cp1252) would crash on them mid-run.
+for _s in (sys.stdout, sys.stderr):
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 

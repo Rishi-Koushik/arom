@@ -1071,7 +1071,7 @@ function openTrash() {
   };
   sheet("Trash", `<div id="tb">${body()}</div>`, (b) => {
     const bind = () => {
-      b.querySelectorAll("[data-restore]").forEach((x) => x.onclick = () => { S.files.find((f) => f.id === x.dataset.restore).trashed = 0; save(); b.querySelector("#tb").innerHTML = body(); bind(); refresh(); toast("Restored"); });
+      b.querySelectorAll("[data-restore]").forEach((x) => x.onclick = () => { const rf = S.files.find((f) => f.id === x.dataset.restore); if (rf) rf.trashed = 0; save(); b.querySelector("#tb").innerHTML = body(); bind(); refresh(); toast("Restored"); });
       const purge = async (ids) => {
         let failed = 0;
         for (const id of ids) {

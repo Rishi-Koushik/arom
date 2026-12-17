@@ -11,7 +11,10 @@ use std::path::{Path, PathBuf};
 fn safe_account(a: &str) -> Result<String, String> {
     let a = a.trim().to_lowercase();
     if a.is_empty() || a.len() > 120 { return Err("No account is signed in.".into()); }
-    Ok(a.chars().map(|c| if c.is_ascii_alphanumeric() || "._@-".contains(c) { c } else { '_' }).collect())
+    let s: String = a.chars().map(|c| if c.is_ascii_alphanumeric() || "._@-".contains(c) { c } else { '_' }).collect();
+    // "." or ".." would point the Local folder at its parent.
+    if s.chars().all(|c| c == '.') { return Err("No account is signed in.".into()); }
+    Ok(s)
 }
 
 fn dir_for(account: &str, root: Option<String>) -> Result<PathBuf, String> {
@@ -46,6 +49,12 @@ fn free_name(dir: &Path, wanted: &str) -> String {
     n = n.trim().trim_end_matches('.').to_string();
     if n.is_empty() || n == "." || n == ".." { n = "download".into(); }
     if n.chars().count() > 200 { n = n.chars().take(200).collect(); }
+    // Windows can't create CON, NUL, COM1... with or without an extension: prefix them.
+    let stem_up = n.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();
+    let reserved = matches!(stem_up.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || ((stem_up.starts_with("COM") || stem_up.starts_with("LPT")) && stem_up.len() == 4
+            && stem_up.as_bytes()[3].is_ascii_digit() && stem_up.as_bytes()[3] != b'0');
+    if reserved { n = format!("_{n}"); }
     if !dir.join(&n).exists() { return n; }
     let (stem, ext) = match n.rfind('.') { Some(i) if i > 0 => (n[..i].to_string(), n[i..].to_string()), _ => (n.clone(), String::new()) };
     (1..10_000).map(|i| format!("{stem} ({i}){ext}")).find(|c| !dir.join(c).exists()).unwrap_or(n)
