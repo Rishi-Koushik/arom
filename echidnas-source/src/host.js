@@ -407,6 +407,8 @@ const BIND = {
       $app.querySelectorAll("[data-type]").forEach((x) => x.classList.toggle("on", x === b)); save();
     });
     bindDriveAndOffer(dv, () => { save(); render(); });
+    // keep a typed name when a drive or folder choice redraws this screen
+    document.getElementById("dname").oninput = (e) => { dv.name = e.target.value; save(); };
     document.getElementById("f").onsubmit = (e) => {
       e.preventDefault();
       const err = document.getElementById("err"), name = document.getElementById("dname").value.trim();

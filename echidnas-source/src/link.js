@@ -339,7 +339,7 @@ function openLink() {
     </form>`}
     ${tauri ? `<div class="list-h">Run it from this app</div>
     <div class="list">
-      <div class="li"><span class="k">Network folder</span><input id="lproj" value="${esc(projectDir())}" aria-label="Network folder (arom-network)" spellcheck="false"></div>
+      <div class="li"><span class="k">Network folder</span><input id="lproj" value="${esc(projectDir())}" aria-label="Network folder (arom-network)" placeholder="Found automatically" spellcheck="false"></div>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
       <button class="btn sm" id="astart">${L ? "Start the agent again" : "Start hosting on this device"}</button>
@@ -465,7 +465,7 @@ function openLeaveLinked(thenDelete) {
   });
 }
 /* ---------- running the agent from the app (desktop: backend.rs; phone: the built-in agent) ---------- */
-const DEFAULT_PROJECT = "D:\\Claude\\Project1";
+const DEFAULT_PROJECT = ""; // empty: the app uses the arom-network folder that came with it
 function projectDir() { return localStorageGet("bz-project", DEFAULT_PROJECT); }
 function setProjectDir(v) { try { v = String(v || "").trim(); if (v && v !== DEFAULT_PROJECT) localStorage.setItem("bz-project", v); else localStorage.removeItem("bz-project"); } catch { /* fine */ } }
 /* Start hosting. A device that hasn't joined yet registers first; `key` is the network key (first time only). */
