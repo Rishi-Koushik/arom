@@ -423,7 +423,7 @@ function pageProfile() {
     </div>
     <div>
       <div class="list-h">Support</div>
-      <div class="list">${row("help", I.help, "Help & about", "v0.2.0")}${row("legal:business", I.building, "Business details", "")}</div>
+      <div class="list">${row("help", I.help, "Help & about", "v0.2.1")}${row("legal:business", I.building, "Business details", "")}</div>
     </div>
     ${DEMO_ON ? `<div>
       <div class="list-h">🧪 Demo tools</div>
@@ -1140,7 +1140,7 @@ function openHelp() {
       <div class="li"><span class="row-ic">${I.help}</span><span class="v">Grievance Officer</span><span class="end">${bizVal(BUSINESS.grievanceEmail)}</span></div></div>
     <div class="list-h">Legal</div>
     ${legalFooter()}
-    <div class="about"><div class="logo"><img src="logo.png" alt=""></div><b>Clear Sky</b><span class="muted">Version 0.2.0 · Hack With Hyderabad 4.0</span></div>`, (b) => bindLegalLinks(b));
+    <div class="about"><div class="logo"><img src="logo.png" alt=""></div><b>Clear Sky</b><span class="muted">Version 0.2.1 · Hack With Hyderabad 4.0</span></div>`, (b) => bindLegalLinks(b));
 }
 
 function openDelete() {
