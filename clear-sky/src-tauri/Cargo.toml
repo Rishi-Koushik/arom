@@ -21,3 +21,11 @@ tauri-plugin-notification = "2"
 strip = true
 lto = true
 opt-level = "s"
+
+# Quick builds while developing (npm run build:fast). Bigger and slower exe: never release this one.
+[profile.dev-fast]
+inherits = "release"
+lto = false
+codegen-units = 256
+incremental = true
+opt-level = 1

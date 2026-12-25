@@ -1,6 +1,9 @@
 {
   "name": "clear-sky",
   "private": true,
-  "scripts": { "tauri": "tauri" },
+  "scripts": {
+    "tauri": "tauri",
+    "build:fast": "tauri build --no-bundle -- --profile dev-fast"
+  },
   "devDependencies": { "@tauri-apps/cli": "^2" }
 }

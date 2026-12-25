@@ -23,6 +23,8 @@ npx tauri build --no-bundle
 ```
 Output: `src-tauri\target\release\clear-sky.exe`.
 
+While developing, `npm run build:fast` rebuilds much sooner after an edit (no link-time optimisation). Output: `src-tauri\target\dev-fast\clear-sky.exe`. Don't release that one.
+
 ## Known
 - Switching sides reloads the page, so Store files asks for your password again unless **Stay signed in** is on.
 - Desktop only for now. The phone keeps the AROM app.
