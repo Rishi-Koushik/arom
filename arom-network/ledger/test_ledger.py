@@ -60,6 +60,7 @@ class TestAccrual(unittest.TestCase):
 
     def tearDown(self):
         self.conn.close()
+        self.ctx.close_db()
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def host(self, pid, preset, state="active", seen=True):

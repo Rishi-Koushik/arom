@@ -568,7 +568,7 @@ Reply with the change report from §11.
 | Web Crypto needs **https or localhost** | A teammate's laptop opening `http://<LAN-IP>:8000` can't encrypt. Use `localhost` on the coordinator laptop, or `python run.py --https`. |
 | IST time zone | It's a **fixed +05:30 offset** on purpose: Windows has no tz database. **Don't** "fix" it with `zoneinfo`. |
 | Running Python files | Run packages as `python -m <package>` from ROOT. Running a file directly breaks the imports. |
-| SQLite connections | Open a fresh connection per operation (`ctx.db()`), close it, keep transactions short. WAL mode is on. |
+| SQLite connections | Take a connection per operation (`ctx.db()`), close it (that returns it to the pool), keep transactions short. WAL mode is on. In background loops, never query once per file: ask for all files in one query. |
 | Browser cache | After editing a static page, hard-reload (Ctrl+F5) or add `?v=2` to the URL. |
 | Port already in use | An old `run.py` is still running. Close it. |
 | Big files | Uploads over 100 MB (`max_file_mb`) are rejected. |

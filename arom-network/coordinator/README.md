@@ -60,7 +60,7 @@ shared/clock.py            SimClock
    - `snapshot()` returns the exact shape of `GET /api/clock`.
 
 ### Database and context
-3. **DB:** create the tables from CONTRACT §7 at startup with `CREATE TABLE IF NOT EXISTS`. `ctx.db()` returns a **new** connection with WAL, `busy_timeout=5000`, `foreign_keys=ON` and `row_factory=sqlite3.Row`. Callers close it. Store ISO strings exactly as CONTRACT §4 says.
+3. **DB:** create the tables from CONTRACT §7 at startup with `CREATE TABLE IF NOT EXISTS`. `ctx.db()` returns a connection **no other caller is using** (pooled) with WAL, `busy_timeout=5000`, `foreign_keys=ON` and `row_factory=sqlite3.Row`. Callers close it. Store ISO strings exactly as CONTRACT §4 says.
 4. **Context:** implement `CoordinatorContext` exactly per CONTRACT §11.1.
    - **`emit(type, data)`:**
      - Insert into `events`.
@@ -167,7 +167,7 @@ CONTRACT §17, plus:
 - Every CONTRACT §8 route, share links included (#13, 14 Dec): users, files (upload, list, details, download, verify, delete, receipt, receipt key), providers (register, heartbeat, schedule, exit, list), clock, presets, network, events, ledger, AI, demo controls.
 - `GET /api/location-changes` and the SSE `id:` line (`CONTRACT-CHANGES.md` #2); `url` + `device_type` on every holder (#1); `GET /api/status` and SSE resume from `Last-Event-ID` (#3).
 - Upload streams to `data/staging/<id>.bz1.part` while hashing, then: sha256 check → BZ1 structure check → Merkle root → placement → `files` + `pending` replicas → `deliver_now` → receipt. Partial files are always cleaned up.
-- SQLite schema copied verbatim from CONTRACT §7; a new connection per call (WAL, `busy_timeout=5000`, foreign keys).
+- SQLite schema copied verbatim from CONTRACT §7; a pooled connection per call, never shared between callers (WAL, `busy_timeout=5000`, foreign keys).
 - `SimClock` (thread-safe, fixed +05:30), `load_config()` (defaults → `config.json` → `BZ_CONFIG`; demo off forces speed 1; tolerates a BOM).
 - Event bus: stores every event, pushes to SSE subscribers from any thread, never raises; replays the last 50 on connect; `: ping` every 15 s.
 - Background loops (restarted if they crash): clock tick (`ledger.on_sim_hour` once per crossed sim hour, max 48, emits `clock.tick`), status watcher (`provider.status` on change), plus `integrity.run_background` / `ai_availability.run_background` when those modules exist.

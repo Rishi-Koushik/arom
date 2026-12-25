@@ -541,11 +541,9 @@ async def repair_round(ctx) -> None:
     await asyncio.gather(*(_deliver_one(ctx, r["file_id"], r["provider_id"]) for r in pend), return_exceptions=True)
 
     # b. repair files missing copies
-    for f in _q(ctx, "SELECT * FROM files WHERE deleted=0"):
-        n = _one(ctx, "SELECT COUNT(*) AS n FROM replicas WHERE file_id=? AND status IN ('pending','stored','suspect')",
-                 (f["id"],))["n"]
-        if n >= replicas:
-            continue
+    for f in _q(ctx, "SELECT f.* FROM files f LEFT JOIN replicas r ON r.file_id=f.id "
+                     "AND r.status IN ('pending','stored','suspect') WHERE f.deleted=0 "
+                     "GROUP BY f.id HAVING COUNT(r.file_id) < ? ORDER BY f.rowid", (replicas,)):
         source = _pick_source_label(ctx, f)
         if source is None:
             continue  # nothing left to copy from (file lost until a holder comes back)
@@ -557,7 +555,9 @@ async def repair_round(ctx) -> None:
 
     # b2. #14: copies parked on a standby host move to a main host that is on now
     if ctx.config.get("dynamic_placement") and ctx.standby_set():
-        for f in _q(ctx, "SELECT * FROM files WHERE deleted=0"):
+        sb_ids = [p["id"] for p in _q(ctx, "SELECT id, name FROM providers") if ctx.is_standby(p)]
+        for f in _q(ctx, "SELECT * FROM files WHERE deleted=0 AND id IN (SELECT file_id FROM replicas WHERE "
+                         f"status='stored' AND provider_id IN ({','.join('?' * len(sb_ids))}))", sb_ids):
             rows = _q(ctx, "SELECT p.*, r.status AS rstatus FROM replicas r JOIN providers p ON p.id=r.provider_id "
                            "WHERE r.file_id=?", (f["id"],))
             sb = {r["id"] for r in rows if ctx.is_standby(r)}
@@ -590,8 +590,14 @@ async def repair_round(ctx) -> None:
     await asyncio.gather(*(_remove_copy(ctx, r["file_id"], r) for r in removals), return_exceptions=True)
 
     # e. file.status on change
-    for f in _q(ctx, "SELECT id FROM files WHERE deleted=0"):
-        _emit_file_status(ctx, f["id"])
+    on = {p["id"] for p in _q(ctx, "SELECT * FROM providers") if ctx.provider_status(p) == "online"}
+    counts: dict[str, list[int]] = {}
+    for r in _q(ctx, "SELECT file_id, provider_id FROM replicas WHERE status='stored'"):
+        c = counts.setdefault(r["file_id"], [0, 0])
+        c[0] += 1
+        c[1] += r["provider_id"] in on
+    for f in _q(ctx, "SELECT id, in_staging FROM files WHERE deleted=0"):
+        _note_file_status(ctx, f, *counts.get(f["id"], (0, 0)))
 
 
 async def _remove_copy(ctx, file_id: str, p) -> None:
@@ -617,6 +623,11 @@ def _emit_file_status(ctx, file_id: str) -> None:
                    "WHERE r.file_id=?", (file_id,))
     good = sum(1 for r in rows if r["rstatus"] == "stored")
     online = sum(1 for r in rows if r["rstatus"] == "stored" and ctx.provider_status(r) == "online")
+    _note_file_status(ctx, f, good, online)
+
+
+def _note_file_status(ctx, f, good: int, online: int) -> None:
+    file_id = f["id"]
     replicas = int(ctx.config["replicas"])
     if good >= replicas:
         status = "stored"

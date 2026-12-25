@@ -163,7 +163,7 @@ async def list_files(request: Request):
     try:
         rows = conn.execute("SELECT * FROM files WHERE owner_id=? AND deleted=0 ORDER BY created_sim DESC, rowid DESC",
                             (user_id,)).fetchall()
-        return {"files": [views.file_info(ctx, conn, r) for r in rows]}
+        return JSONResponse({"files": views.file_infos(ctx, conn, rows)})
     finally:
         conn.close()
 
@@ -420,11 +420,13 @@ async def location_changes(request: Request, since: str | None = None):
             else:
                 file_ids.append(c["data"].get("file_id"))
         file_ids = list(dict.fromkeys(file_ids))
-        files = []
-        for fid in file_ids:
-            f = conn.execute("SELECT * FROM files WHERE id=? AND owner_id=? AND deleted=0", (fid, user_id)).fetchone()
-            if f is not None:
-                files.append(views.file_info(ctx, conn, f))
-        return {"last_id": last_id, "changes": changes, "files": files, "more": more}
+        rows = {}
+        for i in range(0, len(file_ids), 500):
+            part = file_ids[i:i + 500]
+            for f in conn.execute(f"SELECT * FROM files WHERE id IN ({','.join('?' * len(part))}) AND owner_id=? "
+                                  "AND deleted=0", (*part, user_id)):
+                rows[f["id"]] = f
+        files = views.file_infos(ctx, conn, [rows[fid] for fid in file_ids if fid in rows])
+        return JSONResponse({"last_id": last_id, "changes": changes, "files": files, "more": more})
     finally:
         conn.close()

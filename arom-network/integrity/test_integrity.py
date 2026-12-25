@@ -150,6 +150,7 @@ class Base(unittest.TestCase):
     def tearDown(self):
         for h in self.hosts.values():
             h.stop()
+        self.ctx.close_db()
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     # helpers ---------------------------------------------------------------

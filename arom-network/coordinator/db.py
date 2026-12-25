@@ -6,6 +6,7 @@ import logging
 import pathlib
 import secrets
 import sqlite3
+import threading
 
 from shared.clock import iso_real
 from shared.privacy import mask_name
@@ -82,6 +83,9 @@ CREATE TABLE IF NOT EXISTS shares(
   token_hash TEXT PRIMARY KEY, file_id TEXT NOT NULL REFERENCES files(id), user_id TEXT NOT NULL,
   created_real TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS shares_file ON shares(file_id);
+CREATE INDEX IF NOT EXISTS replicas_status ON replicas(status);
+CREATE INDEX IF NOT EXISTS replicas_provider ON replicas(provider_id, status);
+CREATE INDEX IF NOT EXISTS files_owner ON files(owner_id, deleted);
 """
 
 # Replica statuses that still count as "this host is meant to hold the file".
@@ -90,13 +94,64 @@ ACTIVE_REPLICA = ("pending", "stored", "suspect")
 SHOWN_REPLICA = ("pending", "stored", "suspect", "corrupt", "lost")
 
 
-def connect(path: pathlib.Path) -> sqlite3.Connection:
-    conn = sqlite3.connect(str(path), timeout=5.0, check_same_thread=False)
+def connect(path: pathlib.Path, factory=sqlite3.Connection) -> sqlite3.Connection:
+    conn = sqlite3.connect(str(path), timeout=5.0, check_same_thread=False, factory=factory)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA busy_timeout=5000")
     conn.execute("PRAGMA foreign_keys=ON")
     return conn
+
+
+class _Pooled(sqlite3.Connection):
+    """close() hands the connection back to its pool (uncommitted work is rolled back, as a real close would)."""
+    pool: "Pool | None" = None
+    idle = False   # already back in the pool: a second close() must not put it there twice
+
+    def close(self) -> None:
+        if self.pool is None:
+            return super().close()
+        if self.idle:
+            return
+        if self.in_transaction:
+            self.rollback()
+        self.pool.give(self)
+
+
+class Pool:
+    """Reuses connections. Two callers never share one, so transactions behave exactly as with new connections."""
+
+    def __init__(self, path: pathlib.Path, keep: int = 16):
+        self.path, self.keep = path, keep
+        self._free: list[_Pooled] = []
+        self._lock = threading.Lock()
+        self._open = True
+
+    def take(self) -> sqlite3.Connection:
+        with self._lock:
+            if self._free:
+                conn = self._free.pop()
+                conn.idle = False
+                return conn
+        conn = connect(self.path, _Pooled)
+        conn.pool = self
+        return conn
+
+    def give(self, conn: _Pooled) -> None:
+        with self._lock:
+            if self._open and len(self._free) < self.keep:
+                conn.idle = True
+                self._free.append(conn)
+                return
+        conn.pool = None
+        conn.close()
+
+    def close(self) -> None:
+        with self._lock:
+            self._open, free, self._free = False, self._free, []
+        for c in free:
+            c.pool = None
+            c.close()
 
 
 def init_db(path: pathlib.Path) -> None:

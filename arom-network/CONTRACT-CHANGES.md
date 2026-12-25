@@ -382,3 +382,14 @@ The owner approved switching it off: "this is just a prototype so 1. for as long
   - spot-checks, reputation and suspension.
 - **Known risk while files are kept as one copy (#14):** a host that joins, takes a file's only copy and deletes it loses that file. For safety, set `"replicas": 2`.
 - **Undo:** `sudo sed -i 's/^#BZ_NETWORK_KEY_OFF_15DEC=/BZ_NETWORK_KEY=/' /etc/arom/coordinator.env && sudo systemctl restart arom-coordinator`. Backup: `/opt/arom/backup-nokey-202612151532`.
+
+## Server speed: pooled connections and grouped queries (no API change) · 25 Dec 2026
+
+Not a contract change: every endpoint, field and event is the same. Recorded because CONTRACT §11.1 says `ctx.db()` gives a new connection on each call.
+
+- **Why:** the repair pass runs every 3 s and opened about 4 database connections per file, on the server's main thread. With 300 files it held up every other request for about 2.5 s (measured on Windows; opening a connection is probably cheaper on Linux).
+- **`ctx.db()`** now hands out a pooled connection. Two callers never hold the same one, and `close()` rolls back anything uncommitted, as before. The pool closes when the server stops.
+- **Repair pass, `GET /api/files`, `/api/location-changes`, `/api/network`:** one grouped query for all files instead of several per file.
+- **Three new indexes** (`replicas_status`, `replicas_provider`, `files_owner`), added on the next start.
+- **Rollback:** restore the previous `coordinator/` and `integrity/core.py`. The indexes can stay.
+- **Tests:** `coordinator/test_speed.py`.

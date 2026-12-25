@@ -33,6 +33,7 @@ class CoordinatorContext:
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.staging_dir.mkdir(parents=True, exist_ok=True)
         dbmod.init_db(self.db_path)
+        self._pool = dbmod.Pool(self.db_path)
         self.bus = EventBus(self.db, lambda: iso_sim(self.clock.now()), iso_real)
         # Per host: when its current "scheduled on" period started (real monotonic time) and whether it has
         # checked in since. Gives a host grace_s real seconds to send its first heartbeat after its shift starts.
@@ -42,8 +43,13 @@ class CoordinatorContext:
     # ------------------------------------------------------------------ database
 
     def db(self) -> sqlite3.Connection:
-        """A NEW connection each call (WAL, busy_timeout, foreign keys, Row factory). The caller closes it."""
-        return dbmod.connect(self.db_path)
+        """A connection nobody else is using (WAL, busy_timeout, foreign keys, Row factory). The caller closes it,
+        which rolls back anything uncommitted and puts it back in the pool for the next caller."""
+        return self._pool.take()
+
+    def close_db(self) -> None:
+        """Really closes the idle connections (shutdown). db() still works afterwards, just without reuse."""
+        self._pool.close()
 
     # ------------------------------------------------------------------ events
 

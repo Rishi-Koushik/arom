@@ -55,6 +55,7 @@ def create_app(config: dict | None = None, mods: Modules | None = None, start_lo
                 t.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
             await ctx.http.aclose()
+            ctx.close_db()
 
     app = FastAPI(title="Backslash Zero coordinator", lifespan=lifespan, docs_url="/api/docs",
                   openapi_url="/api/openapi.json", redoc_url=None)

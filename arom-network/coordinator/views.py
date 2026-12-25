@@ -37,31 +37,54 @@ def _coverage(ctx, holder_rows) -> dict:
 
 
 def file_info(ctx, conn, f) -> dict:
-    holder_rows = conn.execute(
-        "SELECT p.*, r.status AS replica_status FROM replicas r JOIN providers p ON p.id=r.provider_id "
-        f"WHERE r.file_id=? AND r.status IN ({','.join('?' * len(SHOWN_REPLICA))}) ORDER BY p.created_at, p.id",
-        (f["id"], *SHOWN_REPLICA)).fetchall()
+    return file_infos(ctx, conn, [f])[0]
+
+
+def file_infos(ctx, conn, files) -> list[dict]:
+    """FileInfo for many files: one query for all holders, and each host's status worked out once."""
     now = ctx.clock.now()
-    holders, good, online = [], 0, 0
-    for p in holder_rows:
-        status = ctx.provider_status(p)
-        if p["replica_status"] == "stored":
-            good += 1
-            if status == "online":
-                online += 1
-        holders.append({
-            "provider_id": p["id"], "name": p["name"],
-            "device_type": p["device_type"], "url": p["url"],          # CONTRACT-CHANGES #1
-            "replica_status": p["replica_status"], "status": status,
-            "scheduled_now": ctx.scheduled_now(p, now),
+    marks = ",".join("?" * len(SHOWN_REPLICA))
+    by_file: dict[str, list] = {}
+    ids = [f["id"] for f in files]
+    for i in range(0, len(ids), 500):
+        part = ids[i:i + 500]
+        for r in conn.execute(f"SELECT file_id, provider_id, status AS replica_status FROM replicas WHERE file_id IN "
+                              f"({','.join('?' * len(part))}) AND status IN ({marks})", (*part, *SHOWN_REPLICA)):
+            by_file.setdefault(r["file_id"], []).append(r)
+    hosts = {}
+    if by_file:
+        for n, p in enumerate(conn.execute("SELECT * FROM providers ORDER BY created_at, id").fetchall()):
+            hosts[p["id"]] = [n, p, None]
+    cov_cache: dict[tuple, dict] = {}
+    out = []
+    for f in files:
+        reps = sorted(by_file.get(f["id"], []), key=lambda r: hosts[r["provider_id"]][0])
+        holders, good, online = [], 0, 0
+        for r in reps:
+            h = hosts[r["provider_id"]]
+            p = h[1]
+            if h[2] is None:
+                h[2] = (ctx.provider_status(p), ctx.scheduled_now(p, now))
+            status, sched = h[2]
+            if r["replica_status"] == "stored":
+                good += 1
+                online += status == "online"
+            holders.append({
+                "provider_id": p["id"], "name": p["name"],
+                "device_type": p["device_type"], "url": p["url"],          # CONTRACT-CHANGES #1
+                "replica_status": r["replica_status"], "status": status, "scheduled_now": sched,
+            })
+        key = tuple((r["provider_id"], r["replica_status"]) for r in reps)
+        if key not in cov_cache:
+            cov_cache[key] = _coverage(ctx, [dict(hosts[pid][1], replica_status=st) for pid, st in key])
+        out.append({
+            "file_id": f["id"], "enc_name": f["enc_name"], "size_cipher": f["size_cipher"], "sha256": f["sha256"],
+            "merkle_root": f["merkle_root"],
+            "status": file_status(f["in_staging"], good, int(ctx.config["replicas"])),
+            "created_sim": f["created_sim"], "good_copies": good, "online_copies_now": online,
+            "holders": holders, "coverage": cov_cache[key],
         })
-    return {
-        "file_id": f["id"], "enc_name": f["enc_name"], "size_cipher": f["size_cipher"], "sha256": f["sha256"],
-        "merkle_root": f["merkle_root"],
-        "status": file_status(f["in_staging"], good, int(ctx.config["replicas"])),
-        "created_sim": f["created_sim"], "good_copies": good, "online_copies_now": online,
-        "holders": holders, "coverage": _coverage(ctx, holder_rows),
-    }
+    return out
 
 
 def _ledger_providers(ctx) -> dict:
@@ -102,9 +125,9 @@ def all_providers(ctx, conn) -> list[dict]:
 def network(ctx, conn) -> dict:
     providers = all_providers(ctx, conn)
     files = []
-    for f in conn.execute("SELECT f.*, u.name AS owner_name FROM files f JOIN users u ON u.id=f.owner_id "
-                          "WHERE f.deleted=0 ORDER BY f.created_sim DESC, f.rowid DESC").fetchall():
-        info = file_info(ctx, conn, f)
+    rows = conn.execute("SELECT f.*, u.name AS owner_name FROM files f JOIN users u ON u.id=f.owner_id "
+                        "WHERE f.deleted=0 ORDER BY f.created_sim DESC, f.rowid DESC").fetchall()
+    for f, info in zip(rows, file_infos(ctx, conn, rows)):
         files.append({"file_id": f["id"], "owner_name": mask_name(f["owner_name"]),   # #8: no login needed here
                       "size_cipher": f["size_cipher"],
                       "status": info["status"], "good_copies": info["good_copies"],
